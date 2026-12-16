@@ -20,6 +20,12 @@ def active_plan(db: Session, user_id: int) -> tuple[str, int]:
     plan = PLAN_CATALOG.get(subscription.plan_key)
     if plan is None:
         return "free", PLAN_CATALOG["free"]["daily_credits"]
-    if subscription.current_period_end and subscription.current_period_end.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
-        return "free", PLAN_CATALOG["free"]["daily_credits"]
+    if subscription.current_period_end:
+        period_end = subscription.current_period_end
+        if period_end.tzinfo is None:
+            period_end = period_end.replace(tzinfo=timezone.utc)
+        else:
+            period_end = period_end.astimezone(timezone.utc)
+        if period_end < datetime.now(timezone.utc):
+            return "free", PLAN_CATALOG["free"]["daily_credits"]
     return subscription.plan_key, plan["daily_credits"]

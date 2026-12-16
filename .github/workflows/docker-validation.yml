@@ -1,0 +1,29 @@
+name: Docker deployment validation
+
+on:
+  push:
+    paths:
+      - "Dockerfile.frontend"
+      - "docker-compose.yml"
+      - ".dockerignore"
+      - ".env.example"
+      - ".github/workflows/docker-validation.yml"
+  pull_request:
+    paths:
+      - "Dockerfile.frontend"
+      - "docker-compose.yml"
+      - ".dockerignore"
+      - ".env.example"
+      - ".github/workflows/docker-validation.yml"
+
+jobs:
+  frontend-image-and-compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare example environment
+        run: cp .env.example .env
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+      - name: Build production frontend image
+        run: docker build -f Dockerfile.frontend --build-arg NEXT_PUBLIC_API_BASE_URL=http://localhost:8000 -t chintapdamdam-frontend:ci .

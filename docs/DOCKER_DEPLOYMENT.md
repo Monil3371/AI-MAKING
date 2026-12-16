@@ -25,7 +25,7 @@ The first backend start runs `alembic upgrade head`. Do not run migrations concu
 1. Create recurring monthly Pro and Premium Prices in the Stripe Dashboard (test mode).
 2. Copy their Price IDs to `STRIPE_PRO_PRICE_ID` and `STRIPE_PREMIUM_PRICE_ID`.
 3. Set `STRIPE_SECRET_KEY` using a test-mode secret key.
-4. Register a Stripe webhook pointing to `https://YOUR_PUBLIC_DOMAIN/api/v1/billing/webhook` and subscribe to `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, and `invoice.payment_failed`.
+4. Register a Stripe webhook pointing to `https://YOUR_PUBLIC_DOMAIN/api/v1/billing/webhook` and subscribe to `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, and `invoice.payment_failed`, and `invoice.paid`.
 5. Store the endpoint signing secret as `STRIPE_WEBHOOK_SECRET`.
 6. Set `FRONTEND_BASE_URL` and `CORS_ORIGINS` to the deployed HTTPS frontend origin.
 

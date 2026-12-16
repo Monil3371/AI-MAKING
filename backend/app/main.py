@@ -6,12 +6,18 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
 from app.db.session import engine
+from app.api.auth import router as auth_router
 
 
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
     description="Backend API for the AI-MAKING assistant platform.",
+)
+
+app.include_router(
+    auth_router,
+    prefix=settings.api_v1_prefix,
 )
 
 app.add_middleware(

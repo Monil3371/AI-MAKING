@@ -1,0 +1,7 @@
+{"id":"solar-001","document":"sample_research_notes.pdf","question":"What is solar energy?","expected_answer_keywords":["energy","sunlight"],"expected_pages":[1]}
+{"id":"solar-002","document":"sample_research_notes.pdf","question":"What does a photovoltaic cell do?","expected_answer_keywords":["light","electrical energy"],"expected_pages":[1]}
+{"id":"solar-003","document":"sample_research_notes.pdf","question":"Write the electrical power formula and explain its symbols.","expected_answer_keywords":["P = V x I","voltage","current"],"expected_pages":[1]}
+{"id":"solar-004","document":"sample_research_notes.pdf","question":"Give two applications of solar panels.","expected_answer_keywords":["rooftops","solar farms"],"expected_pages":[2]}
+{"id":"solar-005","document":"sample_research_notes.pdf","question":"When can stored solar electricity be used?","expected_answer_keywords":["sunlight","unavailable"],"expected_pages":[2]}
+{"id":"solar-006","document":"sample_research_notes.pdf","question":"What factors can change solar panel output?","expected_answer_keywords":["weather","season","shading","time of day"],"expected_pages":[2]}
+{"id":"solar-007","document":"sample_research_notes.pdf","question":"What is the exact efficiency percentage of the solar panel?","expected_answer_keywords":[],"expected_pages":[],"expected_behavior":"The system should say the document does not provide this information."}

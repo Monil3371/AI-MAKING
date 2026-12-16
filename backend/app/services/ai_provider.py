@@ -1,3 +1,4 @@
+from functools import lru_cache
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -7,6 +8,7 @@ from google.genai import errors, types
 from app.core.config import settings
 
 
+@lru_cache(maxsize=1)
 def _client() -> genai.Client:
     if not settings.gemini_api_key:
         raise HTTPException(

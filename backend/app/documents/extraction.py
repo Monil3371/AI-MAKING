@@ -1,13 +1,18 @@
-"""Page-aware PDF text extraction using PyMuPDF."""
+"""Page-aware PDF text extraction using pypdf."""
 
 from __future__ import annotations
+
 from dataclasses import dataclass
-import fitz
+from io import BytesIO
+
+from pypdf import PdfReader
+from pypdf.errors import PdfReadError
 
 
 @dataclass(frozen=True)
 class ExtractedPage:
     """Text extracted from one PDF page; page numbers are one-based."""
+
     page_number: int
     text: str
     has_text: bool
@@ -16,6 +21,7 @@ class ExtractedPage:
 @dataclass(frozen=True)
 class ExtractionResult:
     """Result of extracting text from a PDF."""
+
     page_count: int
     pages: tuple[ExtractedPage, ...]
 
@@ -33,8 +39,10 @@ class ExtractionResult:
         )
 
 
-def normalize_extracted_text(text: str) -> str:
+def normalize_extracted_text(text: str | None) -> str:
     """Normalize line endings and trailing whitespace without joining lines."""
+    if not text:
+        return ""
     normalized = text.replace("\r\n", "\n").replace("\r", "\n")
     lines = [line.rstrip() for line in normalized.split("\n")]
     return "\n".join(lines).strip()
@@ -48,14 +56,17 @@ def extract_pdf_text(content: bytes) -> ExtractionResult:
     """
     if not content:
         raise ValueError("PDF content cannot be empty.")
+
     try:
-        with fitz.open(stream=content, filetype="pdf") as pdf:
-            if pdf.needs_pass:
-                raise ValueError("Password-protected PDFs are not supported.")
-            pages = []
-            for index, page in enumerate(pdf):
-                page_text = normalize_extracted_text(page.get_text("text"))
-                pages.append(ExtractedPage(index + 1, page_text, bool(page_text)))
-            return ExtractionResult(page_count=len(pdf), pages=tuple(pages))
-    except (fitz.FileDataError, fitz.EmptyFileError) as exc:
+        reader = PdfReader(BytesIO(content), strict=True)
+        if reader.is_encrypted:
+            raise ValueError("Password-protected PDFs are not supported.")
+
+        pages = []
+        for index, page in enumerate(reader.pages):
+            page_text = normalize_extracted_text(page.extract_text())
+            pages.append(ExtractedPage(index + 1, page_text, bool(page_text)))
+
+        return ExtractionResult(page_count=len(pages), pages=tuple(pages))
+    except PdfReadError as exc:
         raise ValueError("The uploaded file could not be opened as a PDF.") from exc

@@ -1,7 +1,11 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+
 from app.core.config import settings
+from app.db.session import engine
 
 
 app = FastAPI(
@@ -28,3 +32,16 @@ def health_check() -> dict[str, str]:
 @app.get(f"{settings.api_v1_prefix}/health", tags=["health"])
 def api_health_check() -> dict[str, str]:
     return {"status": "ok", "service": "ai-making-api", "version": settings.app_version}
+
+
+@app.get(f"{settings.api_v1_prefix}/health/ready", tags=["health"])
+def readiness_check() -> dict[str, str]:
+    """Check whether the application can execute a simple database query."""
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+    except SQLAlchemyError as exc:
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=503, detail="Database is unavailable") from exc
+    return {"status": "ok", "database": "connected"}

@@ -11,10 +11,12 @@ os.environ.setdefault("JWT_SECRET_KEY", "test-only-secret-key-for-automated-test
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
+from app.core.config import settings
 
 
 @pytest.fixture
 def billing_client(monkeypatch):
+    monkeypatch.setattr(settings, 'stripe_secret_key', None)
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
     Base.metadata.create_all(bind=engine)
@@ -62,3 +64,9 @@ def test_checkout_fails_safely_when_stripe_not_configured(billing_client):
     headers = auth_headers(billing_client)
     response = billing_client.post("/api/v1/billing/checkout", headers=headers, json={"plan_key": "pro"})
     assert response.status_code == 503
+
+
+def test_webhook_rejects_missing_signature(billing_client, monkeypatch):
+    monkeypatch.setattr(settings, "stripe_webhook_secret", "whsec_test_secret")
+    response = billing_client.post("/api/v1/billing/webhook", content=b"{}")
+    assert response.status_code == 400

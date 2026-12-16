@@ -9,6 +9,7 @@ from app.db.session import engine
 from app.api.auth import router as auth_router
 from app.api.usage import router as usage_router
 from app.api.ai import router as ai_router
+from app.api.documents import router as documents_router
 
 
 app = FastAPI(
@@ -20,6 +21,7 @@ app = FastAPI(
 app.include_router(auth_router, prefix=settings.api_v1_prefix)
 app.include_router(usage_router, prefix=settings.api_v1_prefix)
 app.include_router(ai_router, prefix=settings.api_v1_prefix)
+app.include_router(documents_router, prefix=settings.api_v1_prefix)
 
 app.add_middleware(
     CORSMiddleware,

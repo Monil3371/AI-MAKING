@@ -26,6 +26,7 @@ from app.services.document_processing import (
     build_page_context,
     extract_pdf_pages,
 )
+from app.services.retrieval import retrieve_relevant_context
 from app.services.usage import (
     DailyLimitExceeded,
     check_credit_availability,
@@ -191,7 +192,9 @@ def ask_document(
     db: Session = Depends(get_db),
 ):
     document = _owned_document(db, current_user.id, document_id)
-    context, included_pages = build_page_context(document.extracted_pages)
+    context, included_pages = retrieve_relevant_context(
+        document.extracted_pages, payload.question
+    )
     if not context:
         raise HTTPException(status_code=422, detail="This document has no searchable text.")
     messages = [

@@ -7,6 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.core.config import settings
 from app.db.session import engine
 from app.api.auth import router as auth_router
+from app.api.usage import router as usage_router
 
 
 app = FastAPI(
@@ -17,6 +18,11 @@ app = FastAPI(
 
 app.include_router(
     auth_router,
+    prefix=settings.api_v1_prefix,
+)
+
+app.include_router(
+    usage_router,
     prefix=settings.api_v1_prefix,
 )
 

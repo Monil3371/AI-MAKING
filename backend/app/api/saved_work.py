@@ -64,6 +64,7 @@ def append_messages(conversation_id: str, payload: MessageCreate, user: User = D
 @router.delete("/conversations/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_conversation(conversation_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     item = _conversation(db, user.id, conversation_id)
+    db.query(ChatMessageRecord).filter(ChatMessageRecord.conversation_id == item.id).delete(synchronize_session=False)
     db.delete(item)
     db.commit()
     return None

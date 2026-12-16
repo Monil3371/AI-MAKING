@@ -102,3 +102,74 @@
 .auth-logo-mark{display:inline-flex;align-items:center;justify-content:center}
 .composer-logo{flex:none}
 .message-avatar.assistant-logo{display:flex;align-items:center;justify-content:center}
+
+/* Formatted AI answers, PDF explanations and study notes */
+.result-markdown {
+  color: #e0e4f0;
+  font-size: 14px;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+
+.result-markdown p {
+  margin: 12px 0;
+}
+
+.result-markdown h1,
+.result-markdown h2,
+.result-markdown h3 {
+  color: #ffffff;
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 22px 0 10px;
+}
+
+.result-markdown h1 { font-size: 23px; }
+.result-markdown h2 { font-size: 19px; }
+.result-markdown h3 { font-size: 16px; }
+
+.result-markdown strong {
+  color: #c4b5ff;
+  font-weight: 700;
+}
+
+.result-markdown ul,
+.result-markdown ol {
+  padding-left: 25px;
+  margin: 12px 0;
+}
+
+.result-markdown li {
+  margin: 6px 0;
+  padding-left: 4px;
+}
+
+.result-markdown blockquote {
+  border-left: 3px solid #927aff;
+  margin: 14px 0;
+  padding: 8px 15px;
+  background: #ffffff08;
+  border-radius: 0 8px 8px 0;
+}
+
+.result-markdown pre {
+  overflow-x: auto;
+  padding: 14px;
+  border-radius: 10px;
+  background: #090d17;
+}
+
+.result-markdown code {
+  color: #c4b5ff;
+}
+
+.result-markdown .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 12px 4px;
+  margin: 14px 0;
+}
+
+.result-markdown .katex {
+  color: #f1edff;
+}

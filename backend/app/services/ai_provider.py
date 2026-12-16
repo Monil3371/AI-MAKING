@@ -1,3 +1,5 @@
+import random
+import time
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -5,6 +7,20 @@ from google import genai
 from google.genai import errors, types
 
 from app.core.config import settings
+
+
+def _generate_with_retry(client, *, model, contents, config):
+    """Retry temporary Gemini overload and rate-limit errors."""
+    for attempt in range(3):
+        try:
+            return client.models.generate_content(
+                model=model, contents=contents, config=config
+            )
+        except errors.APIError as exc:
+            code = getattr(exc, "code", None)
+            if code not in (429, 500, 502, 503, 504) or attempt == 2:
+                raise
+            time.sleep((2 ** attempt) + random.uniform(0, 0.5))
 
 
 def create_chat_completion(messages: list[dict[str, str]]) -> tuple[str, str]:
@@ -46,7 +62,8 @@ def create_chat_completion(messages: list[dict[str, str]]) -> tuple[str, str]:
     # subsequent requests with an already-closed underlying HTTP connection.
     client = genai.Client(api_key=settings.gemini_api_key)
     try:
-        response = client.models.generate_content(
+        response = _generate_with_retry(
+            client,
             model=settings.gemini_model,
             contents=contents,
             config=config,

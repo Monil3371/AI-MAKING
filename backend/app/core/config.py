@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     pro_daily_credits: int = Field(default=1000, gt=0)
     premium_daily_credits: int = Field(default=5000, gt=0)
     gemini_api_key: Optional[str] = None
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     documents_storage_dir: str = "./storage/documents"
     stripe_secret_key: Optional[str] = None
     stripe_webhook_secret: Optional[str] = None

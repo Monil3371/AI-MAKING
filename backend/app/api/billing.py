@@ -101,10 +101,25 @@ def _period_end(value: Any):
     return datetime.fromtimestamp(int(value), tz=timezone.utc)
 
 
+def _subscription_plan_key(obj: Any, metadata: dict) -> str:
+    """Resolve the active Stripe price first so portal plan changes take effect."""
+    items = (obj.get("items") or {}).get("data") or []
+    for item in items:
+        price = item.get("price") or {}
+        price_id = price.get("id")
+        if price_id and price_id == settings.stripe_pro_price_id:
+            return "pro"
+        if price_id and price_id == settings.stripe_premium_price_id:
+            return "premium"
+    return metadata.get("plan_key", "free")
+
+
 @router.post("/webhook", include_in_schema=False)
 async def stripe_webhook(request: Request, stripe_signature: str | None = Header(default=None), db: Session = Depends(get_db)):
     if not settings.stripe_webhook_secret:
         raise HTTPException(status_code=503, detail="Payment webhooks are not configured.")
+    if not stripe_signature:
+        raise HTTPException(status_code=400, detail="Missing Stripe signature.")
     body = await request.body()
     try:
         event = stripe.Webhook.construct_event(body, stripe_signature, settings.stripe_webhook_secret)
@@ -133,17 +148,17 @@ async def stripe_webhook(request: Request, stripe_signature: str | None = Header
                     existing.plan_key = metadata.get("plan_key", existing.plan_key)
                     existing.status = "active"
                 else:
-                    existing.plan_key = metadata.get("plan_key", existing.plan_key)
+                    existing.plan_key = _subscription_plan_key(obj, metadata)
                     existing.status = obj.get("status", "inactive")
                     existing.current_period_end = _period_end(obj.get("current_period_end"))
                     existing.cancel_at_period_end = bool(obj.get("cancel_at_period_end", False))
                 if event_type == "customer.subscription.deleted":
                     existing.status = "canceled"
-        elif event_type == "invoice.payment_failed":
+        elif event_type in {"invoice.payment_failed", "invoice.paid"}:
             customer_id = obj.get("customer")
             existing = db.query(Subscription).filter(Subscription.stripe_customer_id == customer_id).first()
             if existing:
-                existing.status = "past_due"
+                existing.status = "past_due" if event_type == "invoice.payment_failed" else "active"
         db.add(StripeWebhookEvent(event_id=event_id, event_type=event_type))
         db.commit()
     except Exception:

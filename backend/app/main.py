@@ -11,6 +11,7 @@ from app.api.usage import router as usage_router
 from app.api.ai import router as ai_router
 from app.api.documents import router as documents_router
 from app.api.saved_work import router as saved_work_router
+from app.api.billing import router as billing_router
 
 
 app = FastAPI(
@@ -24,6 +25,7 @@ app.include_router(usage_router, prefix=settings.api_v1_prefix)
 app.include_router(ai_router, prefix=settings.api_v1_prefix)
 app.include_router(documents_router, prefix=settings.api_v1_prefix)
 app.include_router(saved_work_router, prefix=settings.api_v1_prefix)
+app.include_router(billing_router, prefix=settings.api_v1_prefix)
 
 app.add_middleware(
     CORSMiddleware,

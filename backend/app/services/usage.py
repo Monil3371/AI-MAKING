@@ -3,8 +3,8 @@ from datetime import datetime, time, timedelta, timezone
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
 from app.models import UsageRecord, User
+from app.services.billing import active_plan
 
 
 OPERATION_COSTS = {
@@ -19,8 +19,7 @@ class DailyLimitExceeded(Exception):
 
 
 def get_daily_usage(db: Session, user_id: int) -> dict:
-    """Return the authenticated user's usage for the current UTC day."""
-
+    """Return today's usage and the allowance of the user's active plan."""
     now = datetime.now(timezone.utc)
     start_of_day = datetime.combine(now.date(), time.min, tzinfo=timezone.utc)
     end_of_day = start_of_day + timedelta(days=1)
@@ -33,7 +32,7 @@ def get_daily_usage(db: Session, user_id: int) -> dict:
         )
     )
     credits_used = int(credits_used or 0)
-    daily_limit = settings.free_daily_credits
+    _, daily_limit = active_plan(db, user_id)
 
     return {
         "daily_limit": daily_limit,
@@ -43,57 +42,31 @@ def get_daily_usage(db: Session, user_id: int) -> dict:
     }
 
 
-def check_credit_availability(
-    db: Session,
-    user_id: int,
-    operation: str,
-) -> bool:
-    """Check whether the user can afford the requested operation."""
-
+def check_credit_availability(db: Session, user_id: int, operation: str) -> bool:
     cost = OPERATION_COSTS.get(operation)
     if cost is None:
         raise ValueError("Unsupported operation")
-
     return get_daily_usage(db, user_id)["credits_remaining"] >= cost
 
 
-def record_usage(
-    db: Session,
-    user_id: int,
-    operation: str,
-) -> UsageRecord:
-    """Record a successful operation after checking the daily allowance.
-
-    The user-row lock serializes charging for the same user on databases
-    that support SELECT FOR UPDATE (including PostgreSQL).
-    Call this only after the corresponding AI operation succeeds.
-    """
-
+def record_usage(db: Session, user_id: int, operation: str) -> UsageRecord:
+    """Record successful usage after rechecking the user's plan allowance."""
     cost = OPERATION_COSTS.get(operation)
     if cost is None:
         raise ValueError("Unsupported operation")
 
-    user_exists = db.scalar(
-        select(User.id).where(User.id == user_id).with_for_update()
-    )
+    user_exists = db.scalar(select(User.id).where(User.id == user_id).with_for_update())
     if user_exists is None:
         raise ValueError("User not found")
-
     if not check_credit_availability(db, user_id, operation):
         raise DailyLimitExceeded("Daily credit limit exceeded")
 
-    record = UsageRecord(
-        user_id=user_id,
-        operation=operation,
-        credits_used=cost,
-    )
+    record = UsageRecord(user_id=user_id, operation=operation, credits_used=cost)
     db.add(record)
-
     try:
         db.commit()
         db.refresh(record)
     except Exception:
         db.rollback()
         raise
-
     return record

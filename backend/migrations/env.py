@@ -5,7 +5,7 @@ from sqlalchemy import engine_from_config, pool
 
 from app.core.config import settings
 from app.db.base import Base
-from app.models import User, UsageRecord, Document, Conversation, ChatMessageRecord, SavedNote
+from app.models import User, UsageRecord, Document, Conversation, ChatMessageRecord, SavedNote, Subscription, StripeWebhookEvent
 
 config = context.config
 

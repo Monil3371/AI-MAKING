@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -24,7 +24,7 @@ class ImageGenerationRequest(BaseModel):
 
 class GeneratedImage(BaseModel):
     url: str
-    revised_prompt: str | None = None
+    revised_prompt: Optional[str] = None
 
 
 class ImageGenerationResponse(BaseModel):

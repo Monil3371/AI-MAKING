@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     openai_api_key: Optional[str] = None
     openai_chat_model: str = "gpt-4o-mini"
     openai_image_model: str = "gpt-image-1"
+    documents_storage_dir: str = "./storage/documents"
 
     model_config = SettingsConfigDict(
         env_file=".env",

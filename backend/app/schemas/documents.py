@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import List, Optional
 
 from pydantic import BaseModel, Field
@@ -10,6 +11,17 @@ class DocumentUploadResponse(BaseModel):
     page_count: int
     pages_without_text: List[int]
     credits_used: int
+
+
+class DocumentListItem(BaseModel):
+    document_id: str = Field(validation_alias="public_id")
+    filename: str
+    status: str
+    page_count: int
+    size_bytes: int
+    created_at: datetime
+
+    model_config = {"from_attributes": True, "populate_by_name": True}
 
 
 class DocumentStatusResponse(BaseModel):

@@ -7,7 +7,7 @@ This contribution supplies backend utilities and QA assets for PDF ingestion. It
 ## Implemented utilities
 
 - PDF upload validation: filename extension, declared MIME type, byte limit, and PDF signature.
-- Page-aware text extraction with PyMuPDF.
+- Page-aware text extraction with pypdf (pure Python; no native MuPDF DLL).
 - One-based page numbering and reporting of pages without selectable text.
 - Deterministic overlapping chunks that never cross page boundaries.
 - Automated tests for uploads, extraction, empty/scanned-page detection, chunk overlap, and page preservation.
@@ -18,6 +18,10 @@ Run from the repository root:
 
     cd backend
     python -m venv .venv
+
+Windows Git Bash:
+
+    source .venv/Scripts/activate
 
 Windows PowerShell:
 

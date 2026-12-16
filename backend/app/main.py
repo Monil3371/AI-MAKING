@@ -10,18 +10,20 @@ from app.api.auth import router as auth_router
 from app.api.usage import router as usage_router
 from app.api.ai import router as ai_router
 from app.api.documents import router as documents_router
+from app.api.saved_work import router as saved_work_router
 
 
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
-    description="Backend API for the AI-MAKING assistant platform.",
+    description="Backend API for the Chin Tap Dam Dam assistant platform.",
 )
 
 app.include_router(auth_router, prefix=settings.api_v1_prefix)
 app.include_router(usage_router, prefix=settings.api_v1_prefix)
 app.include_router(ai_router, prefix=settings.api_v1_prefix)
 app.include_router(documents_router, prefix=settings.api_v1_prefix)
+app.include_router(saved_work_router, prefix=settings.api_v1_prefix)
 
 app.add_middleware(
     CORSMiddleware,
@@ -51,6 +53,5 @@ def readiness_check() -> dict[str, str]:
             connection.execute(text("SELECT 1"))
     except SQLAlchemyError as exc:
         from fastapi import HTTPException
-
         raise HTTPException(status_code=503, detail="Database is unavailable") from exc
     return {"status": "ok", "database": "connected"}

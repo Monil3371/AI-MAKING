@@ -30,7 +30,7 @@ export default function RegisterPage() {
     <main className="auth-layout">
       <section className="auth-visual">
         <Link href="/register" className="auth-brand">
-          <span className="auth-brand-icon auth-logo-mark">CTD</span>
+          <span className="auth-brand-icon auth-logo-mark"><img src="/logo.jpeg" alt="Chin Tap Dam Dam AI" /></span>
           <span>Chin Tap Dam Dam <b>AI</b></span>
         </Link>
         <div className="auth-visual-copy">
@@ -49,7 +49,7 @@ export default function RegisterPage() {
 
       <section className="auth-form-side">
         <form className="auth-form-card" onSubmit={submit}>
-          <div className="auth-mobile-brand"><span className="auth-brand-icon auth-logo-mark">CTD</span> Chin Tap Dam Dam <b>AI</b></div>
+          <div className="auth-mobile-brand"><span className="auth-brand-icon auth-logo-mark"><img src="/logo.jpeg" alt="Chin Tap Dam Dam AI" /></span> Chin Tap Dam Dam <b>AI</b></div>
           <p className="eyebrow">GET STARTED</p>
           <h2>Create your account</h2>
           <p className="auth-description">Your personal AI workspace is just a step away.</p>

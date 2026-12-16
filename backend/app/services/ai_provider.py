@@ -1,3 +1,4 @@
+import base64
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -38,7 +39,7 @@ def create_chat_completion(messages: list[dict[str, str]]) -> tuple[str, str]:
 
 
 def create_image(prompt: str) -> tuple[list[dict[str, Any]], str]:
-    """Generate one image and return provider-hosted image URLs."""
+    """Generate one image; normalize URL and base64 provider responses."""
     try:
         response = _client().images.generate(
             model=settings.openai_image_model,
@@ -52,11 +53,20 @@ def create_image(prompt: str) -> tuple[list[dict[str, Any]], str]:
             detail="The AI provider could not complete the image request.",
         ) from exc
 
-    images = [
-        {"url": item.url, "revised_prompt": getattr(item, "revised_prompt", None)}
-        for item in (response.data or [])
-        if getattr(item, "url", None)
-    ]
+    images = []
+    for item in response.data or []:
+        image_url = getattr(item, "url", None)
+        encoded = getattr(item, "b64_json", None)
+        if not image_url and encoded:
+            image_url = "data:image/png;base64," + encoded
+        if image_url:
+            images.append(
+                {
+                    "url": image_url,
+                    "revised_prompt": getattr(item, "revised_prompt", None),
+                }
+            )
+
     if not images:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,

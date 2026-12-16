@@ -150,7 +150,6 @@ def ask_document(
     context, included_pages = build_page_context(document.extracted_pages)
     if not context:
         raise HTTPException(status_code=422, detail="This document has no searchable text.")
-    _charge(db, current_user.id)
     messages = [
         {
             "role": "system",
@@ -164,11 +163,12 @@ def ask_document(
         {"role": "user", "content": payload.question},
     ]
     answer, model = create_chat_completion(messages)
+    credits = _charge(db, current_user.id)
     return {
         "answer": answer,
         "citations": _citations(answer, included_pages),
         "model": model,
-        "credits_used": 5,
+        "credits_used": credits,
     }
 
 
@@ -183,7 +183,6 @@ def generate_document_notes(
     context, included_pages = build_page_context(document.extracted_pages)
     if not context:
         raise HTTPException(status_code=422, detail="This document has no searchable text.")
-    _charge(db, current_user.id)
     instructions = payload.instructions or "Create clear, well-organized notes for revision."
     format_guidance = {
         "study": "Use headings, key concepts, definitions, and concise bullet points.",
@@ -204,9 +203,10 @@ def generate_document_notes(
         {"role": "user", "content": format_guidance + "\n" + instructions},
     ]
     notes, model = create_chat_completion(messages)
+    credits = _charge(db, current_user.id)
     return {
         "notes": notes,
         "citations": _citations(notes, included_pages),
         "model": model,
-        "credits_used": 5,
+        "credits_used": credits,
     }

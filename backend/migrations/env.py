@@ -1,4 +1,3 @@
-
 from logging.config import fileConfig
 
 from alembic import context
@@ -6,22 +5,19 @@ from sqlalchemy import engine_from_config, pool
 
 from app.core.config import settings
 from app.db.base import Base
-from app.models import User
+from app.models import User, UsageRecord
 
-# Alembic configuration
 config = context.config
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Use the existing application database configuration.
 config.set_main_option(
     "sqlalchemy.url",
     settings.database_url.replace("%", "%%"),
 )
 
-# Import models here so Alembic can detect them.
-# We will register the User model in the next step.
+# Import every ORM model so Alembic can detect its metadata.
 target_metadata = Base.metadata
 
 

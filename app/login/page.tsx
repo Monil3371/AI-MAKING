@@ -36,7 +36,7 @@ export default function LoginPage() {
     <main className="auth-layout">
       <section className="auth-visual">
         <Link href="/login" className="auth-brand">
-          <span className="auth-brand-icon"><Sparkles size={23} /></span>
+          <span className="auth-brand-icon auth-logo-mark">CTD</span>
           <span>Chin Tap Dam Dam <b>AI</b></span>
         </Link>
         <div className="auth-visual-copy">
@@ -55,7 +55,7 @@ export default function LoginPage() {
 
       <section className="auth-form-side">
         <form className="auth-form-card" onSubmit={submit}>
-          <div className="auth-mobile-brand"><span className="auth-brand-icon"><Sparkles size={20} /></span> Chin Tap Dam Dam <b>AI</b></div>
+          <div className="auth-mobile-brand"><span className="auth-brand-icon auth-logo-mark">CTD</span> Chin Tap Dam Dam <b>AI</b></div>
           <p className="eyebrow">WELCOME BACK</p>
           <h2>Sign in to your workspace</h2>
           <p className="auth-description">Pick up where your creativity left off.</p>

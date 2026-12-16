@@ -36,7 +36,7 @@ def document_context(tmp_path, monkeypatch):
 
     app.dependency_overrides[get_db] = override_db
     with TestClient(app) as client:
-        yield client, factory
+        yield client, factory, tmp_path
     app.dependency_overrides.clear()
     Base.metadata.drop_all(bind=test_engine)
     test_engine.dispose()
@@ -77,13 +77,13 @@ def add_document(factory, email, public_id=None):
 
 
 def test_document_routes_require_authentication(document_context):
-    client, _ = document_context
+    client, _, _ = document_context
     response = client.get("/api/v1/documents/" + str(uuid.uuid4()) + "/status")
     assert response.status_code == 401
 
 
 def test_upload_rejects_invalid_pdf(document_context):
-    client, _ = document_context
+    client, _, _ = document_context
     headers = create_account(client, "upload@example.com")
     response = client.post(
         "/api/v1/documents",
@@ -95,7 +95,7 @@ def test_upload_rejects_invalid_pdf(document_context):
 
 
 def test_document_status_and_owner_isolation(document_context):
-    client, factory = document_context
+    client, factory, _ = document_context
     owner_headers = create_account(client, "owner@example.com")
     other_headers = create_account(client, "other@example.com")
     document_id = add_document(factory, "owner@example.com")
@@ -112,8 +112,56 @@ def test_document_status_and_owner_isolation(document_context):
     assert other_response.status_code == 404
 
 
+def test_list_documents_returns_only_current_users_documents(document_context):
+    client, factory, _ = document_context
+    owner_headers = create_account(client, "list-owner@example.com")
+    other_headers = create_account(client, "list-other@example.com")
+    owner_document_id = add_document(factory, "list-owner@example.com")
+    add_document(factory, "list-other@example.com")
+
+    own_response = client.get("/api/v1/documents", headers=owner_headers)
+    other_response = client.get("/api/v1/documents", headers=other_headers)
+
+    assert own_response.status_code == 200
+    assert [item["document_id"] for item in own_response.json()] == [owner_document_id]
+    assert own_response.json()[0]["filename"] == "lecture.pdf"
+    assert other_response.status_code == 200
+    assert len(other_response.json()) == 1
+    assert other_response.json()[0]["document_id"] != owner_document_id
+
+
+def test_delete_document_removes_record_and_private_file(document_context):
+    client, factory, storage_dir = document_context
+    headers = create_account(client, "delete-owner@example.com")
+    document_id = add_document(factory, "delete-owner@example.com")
+    stored_file = storage_dir / (document_id + ".pdf")
+    stored_file.write_bytes(b"private test pdf")
+
+    response = client.delete("/api/v1/documents/" + document_id, headers=headers)
+    list_response = client.get("/api/v1/documents", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json()["document_id"] == document_id
+    assert not stored_file.exists()
+    assert list_response.json() == []
+
+
+def test_delete_document_cannot_delete_another_users_file(document_context):
+    client, factory, storage_dir = document_context
+    owner_headers = create_account(client, "delete-file-owner@example.com")
+    other_headers = create_account(client, "delete-file-other@example.com")
+    document_id = add_document(factory, "delete-file-owner@example.com")
+    stored_file = storage_dir / (document_id + ".pdf")
+    stored_file.write_bytes(b"private test pdf")
+
+    response = client.delete("/api/v1/documents/" + document_id, headers=other_headers)
+
+    assert response.status_code == 404
+    assert stored_file.exists()
+
+
 def test_ask_document_returns_source_page_citations(document_context, monkeypatch):
-    client, factory = document_context
+    client, factory, _ = document_context
     headers = create_account(client, "ask@example.com")
     document_id = add_document(factory, "ask@example.com")
     monkeypatch.setattr(
@@ -134,13 +182,13 @@ def test_ask_document_returns_source_page_citations(document_context, monkeypatc
 
 
 def test_notes_generation_uses_selected_format(document_context, monkeypatch):
-    client, factory = document_context
+    client, factory, _ = document_context
     headers = create_account(client, "notes@example.com")
     document_id = add_document(factory, "notes@example.com")
     monkeypatch.setattr(
         documents_api,
         "create_chat_completion",
-        lambda messages: ("# Revision notes\n- Chlorophyll absorbs light. [Page 2]", "mock-model"),
+        lambda messages: ("# Revision notes\\n- Chlorophyll absorbs light. [Page 2]", "mock-model"),
     )
 
     response = client.post(
@@ -152,12 +200,12 @@ def test_notes_generation_uses_selected_format(document_context, monkeypatch):
     assert response.status_code == 200
     assert "Revision notes" in response.json()["notes"]
     assert response.json()["citations"] == [{"page_number": 2}]
-
+    
 
 def test_provider_failure_does_not_charge_document_credits(document_context, monkeypatch):
     from fastapi import HTTPException
 
-    client, factory = document_context
+    client, factory, _ = document_context
     headers = create_account(client, "provider-failure@example.com")
     document_id = add_document(factory, "provider-failure@example.com")
 

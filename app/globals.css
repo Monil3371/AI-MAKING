@@ -92,3 +92,13 @@
  .composer textarea{min-height:48px}
  .composer-bottom span{max-width:75%;line-height:1.4}
 }
+
+
+/* Official Chin Tap Dam Dam mascot logo */
+.brand-mark,.chat-logo-mark,.auth-logo-mark,.composer-logo,.message-avatar.assistant-logo{overflow:hidden;padding:0}
+.brand-mark img,.chat-logo-mark img,.auth-logo-mark img,.composer-logo img,.message-avatar.assistant-logo img{display:block;width:100%;height:100%;object-fit:cover}
+.brand-mark img{border-radius:inherit}
+.chat-logo-mark{width:82px;height:82px;border-radius:23px}
+.auth-logo-mark{display:inline-flex;align-items:center;justify-content:center}
+.composer-logo{flex:none}
+.message-avatar.assistant-logo{display:flex;align-items:center;justify-content:center}

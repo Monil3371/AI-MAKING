@@ -1,6 +1,9 @@
 from __future__ import annotations
-import fitz
+
+from io import BytesIO
+
 import pytest
+from reportlab.pdfgen import canvas
 
 from app.documents.chunking import chunk_pages
 from app.documents.extraction import ExtractedPage, extract_pdf_text
@@ -8,14 +11,15 @@ from app.documents.validation import DocumentValidationError, validate_pdf_uploa
 
 
 def make_pdf(*page_texts: str) -> bytes:
-    document = fitz.open()
+    """Create a small multi-page PDF for tests using pure-Python ReportLab."""
+    output = BytesIO()
+    pdf = canvas.Canvas(output)
     for text in page_texts:
-        page = document.new_page()
         if text:
-            page.insert_text((72, 72), text)
-    content = document.tobytes()
-    document.close()
-    return content
+            pdf.drawString(72, 720, text)
+        pdf.showPage()
+    pdf.save()
+    return output.getvalue()
 
 
 def test_validate_pdf_accepts_valid_pdf() -> None:
@@ -49,7 +53,10 @@ def test_validate_pdf_enforces_size_limit() -> None:
 
 
 def test_extract_pdf_text_preserves_page_numbers() -> None:
-    pdf = make_pdf("Solar energy comes from sunlight.", "PV cells convert light into electricity.")
+    pdf = make_pdf(
+        "Solar energy comes from sunlight.",
+        "PV cells convert light into electricity.",
+    )
     result = extract_pdf_text(pdf)
     assert result.page_count == 2
     assert result.pages[0].page_number == 1
@@ -85,14 +92,21 @@ def test_chunking_preserves_page_metadata_and_overlap() -> None:
 @pytest.mark.parametrize(("chunk_size", "overlap"), [(0, 0), (10, 10), (10, -1)])
 def test_chunking_rejects_invalid_configuration(chunk_size: int, overlap: int) -> None:
     with pytest.raises(ValueError):
-        chunk_pages([ExtractedPage(1, "some text", True)],
-                    chunk_size=chunk_size, overlap=overlap)
+        chunk_pages(
+            [ExtractedPage(1, "some text", True)],
+            chunk_size=chunk_size,
+            overlap=overlap,
+        )
 
 
 def test_chunking_never_merges_different_pages() -> None:
-    chunks = chunk_pages([
-        ExtractedPage(1, "first page content " * 10, True),
-        ExtractedPage(2, "second page content " * 10, True),
-    ], chunk_size=30, overlap=5)
+    chunks = chunk_pages(
+        [
+            ExtractedPage(1, "first page content " * 10, True),
+            ExtractedPage(2, "second page content " * 10, True),
+        ],
+        chunk_size=30,
+        overlap=5,
+    )
     assert all("second page" not in c.text for c in chunks if c.page_number == 1)
     assert all("first page" not in c.text for c in chunks if c.page_number == 2)

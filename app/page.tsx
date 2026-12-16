@@ -42,7 +42,7 @@ export default function Home(){
  const endRef=useRef<HTMLDivElement>(null);
 
  useEffect(()=>{endRef.current?.scrollIntoView({behavior:'smooth'});},[messages]);
- useEffect(()=>{let active=true;if(!getAccessToken()){window.location.replace('/login');return;}api('/api/v1/auth/me').then(user=>{if(active)setCurrentUser(user);}).catch(()=>{setAccessToken(null);window.location.replace('/login');}).finally(()=>{if(active)setAuthReady(true);});return()=>{active=false;};},[]);
+ useEffect(()=>{let active=true;if(!getAccessToken()){window.location.replace('/login');return;}api('/api/v1/auth/me').then(user=>{if(active){setCurrentUser(user);loadBilling().catch(()=>{});const billingResult=new URLSearchParams(window.location.search).get('billing');if(billingResult==='success')setNotice('Payment completed. Your plan will update after Stripe confirms the subscription.');if(billingResult==='cancelled')setNotice('Checkout was cancelled. No payment was made.');if(billingResult)window.history.replaceState({},'',window.location.pathname);}}).catch(()=>{setAccessToken(null);window.location.replace('/login');}).finally(()=>{if(active)setAuthReady(true);});return()=>{active=false;};},[]);
  async function loadDocuments(){const items=await api<DocumentItem[]>('/api/v1/documents');setDocuments(items);if(items.length&&!selectedDocument)setSelectedDocument(items[0].document_id);}
  async function loadSavedNotes(){const items=await api<SavedNoteItem[]>('/api/v1/notes');setSavedNotes(items);}
  async function loadBilling(){const [availablePlans,current]=await Promise.all([api<PlanItem[]>('/api/v1/billing/plans'),api<SubscriptionData>('/api/v1/billing/me')]);setPlans(availablePlans);setSubscription(current);}

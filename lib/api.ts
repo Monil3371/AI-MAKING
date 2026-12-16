@@ -13,9 +13,9 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
-export async function streamChat(message: string, conversationId: string | null, onToken: (token: string) => void) {
+export async function streamChat(message: string, conversationId: string | null, onToken: (token: string) => void, onConversationId?: (id: string) => void) {
   const response = await fetch(`${API_BASE}/api/v1/chat/stream`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' }, body: JSON.stringify({ message, conversation_id: conversationId }) });
   if (!response.ok || !response.body) throw new Error(response.status === 401 ? 'Please sign in again.' : `Chat request failed (${response.status})`);
   const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = '';
-  while (true) { const { value, done } = await reader.read(); if (done) break; buffer += decoder.decode(value, { stream: true }); const events = buffer.split('\n\n'); buffer = events.pop() || ''; for (const event of events) { const line = event.split('\n').find(x => x.startsWith('data:')); if (!line) continue; const raw = line.slice(5).trim(); if (raw === '[DONE]') return; try { const data = JSON.parse(raw); if (data.token) onToken(data.token); if (data.error) throw new Error(data.error); } catch (error) { if (error instanceof SyntaxError) onToken(raw); else throw error; } } }
+  while (true) { const { value, done } = await reader.read(); if (done) break; buffer += decoder.decode(value, { stream: true }); const events = buffer.split('\n\n'); buffer = events.pop() || ''; for (const event of events) { const line = event.split('\n').find(x => x.startsWith('data:')); if (!line) continue; const raw = line.slice(5).trim(); if (raw === '[DONE]') return; try { const data = JSON.parse(raw); if (typeof data.conversation_id === 'string') onConversationId?.(data.conversation_id); if (data.token) onToken(data.token); if (data.error) throw new Error(data.error); } catch (error) { if (error instanceof SyntaxError) onToken(raw); else throw error; } } }
 }

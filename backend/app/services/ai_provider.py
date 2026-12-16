@@ -1,4 +1,3 @@
-from functools import lru_cache
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -6,16 +5,6 @@ from google import genai
 from google.genai import errors, types
 
 from app.core.config import settings
-
-
-@lru_cache(maxsize=1)
-def _client() -> genai.Client:
-    if not settings.gemini_api_key:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Gemini is not configured. Set GEMINI_API_KEY on the server.",
-        )
-    return genai.Client(api_key=settings.gemini_api_key)
 
 
 def create_chat_completion(messages: list[dict[str, str]]) -> tuple[str, str]:
@@ -42,13 +31,22 @@ def create_chat_completion(messages: list[dict[str, str]]) -> tuple[str, str]:
             detail="At least one user or assistant message is required.",
         )
 
+    if not settings.gemini_api_key:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Gemini is not configured. Set GEMINI_API_KEY on the server.",
+        )
+
     config = types.GenerateContentConfig(
         system_instruction="\n\n".join(system_instructions) or None,
         max_output_tokens=2048,
     )
 
+    # Create a fresh client per request. Reusing a cached client can leave
+    # subsequent requests with an already-closed underlying HTTP connection.
+    client = genai.Client(api_key=settings.gemini_api_key)
     try:
-        response = _client().models.generate_content(
+        response = client.models.generate_content(
             model=settings.gemini_model,
             contents=contents,
             config=config,
@@ -59,6 +57,13 @@ def create_chat_completion(messages: list[dict[str, str]]) -> tuple[str, str]:
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Gemini could not complete the request. Check API quota and model access.",
         ) from exc
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="The Gemini connection failed. Please retry the request.",
+        ) from exc
+    finally:
+        client.close()
 
     answer = response.text
     if not answer:

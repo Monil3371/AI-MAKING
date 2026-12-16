@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Optional
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -17,6 +18,9 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
     free_daily_credits: int = Field(default=100, gt=0)
+    openai_api_key: Optional[str] = None
+    openai_chat_model: str = "gpt-4o-mini"
+    openai_image_model: str = "gpt-image-1"
 
     model_config = SettingsConfigDict(
         env_file=".env",

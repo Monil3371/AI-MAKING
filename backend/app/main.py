@@ -8,6 +8,7 @@ from app.core.config import settings
 from app.db.session import engine
 from app.api.auth import router as auth_router
 from app.api.usage import router as usage_router
+from app.api.ai import router as ai_router
 
 
 app = FastAPI(
@@ -16,15 +17,9 @@ app = FastAPI(
     description="Backend API for the AI-MAKING assistant platform.",
 )
 
-app.include_router(
-    auth_router,
-    prefix=settings.api_v1_prefix,
-)
-
-app.include_router(
-    usage_router,
-    prefix=settings.api_v1_prefix,
-)
+app.include_router(auth_router, prefix=settings.api_v1_prefix)
+app.include_router(usage_router, prefix=settings.api_v1_prefix)
+app.include_router(ai_router, prefix=settings.api_v1_prefix)
 
 app.add_middleware(
     CORSMiddleware,

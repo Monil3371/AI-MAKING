@@ -1,0 +1,30 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.core.config import settings
+
+
+app = FastAPI(
+    title=settings.app_name,
+    version=settings.app_version,
+    description="Backend API for the AI-MAKING assistant platform.",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+)
+
+
+@app.get("/health", tags=["health"])
+def health_check() -> dict[str, str]:
+    """Basic liveness endpoint; does not expose secrets or infrastructure details."""
+    return {"status": "ok", "service": "ai-making-api"}
+
+
+@app.get(f"{settings.api_v1_prefix}/health", tags=["health"])
+def api_health_check() -> dict[str, str]:
+    return {"status": "ok", "service": "ai-making-api", "version": settings.app_version}
